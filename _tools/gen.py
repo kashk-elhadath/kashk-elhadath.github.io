@@ -1,0 +1,287 @@
+#!/usr/bin/env python3
+# مولّد موقع «كشك الحدث» الثابت من بيانات شيت جوجل (عبر واجهة JSON في Apps Script)
+import json, os, shutil, sys, urllib.request, html, datetime
+
+BASE = "https://kashk-elhadath.github.io"
+SRC  = "https://script.google.com/macros/s/AKfycbzDrf9wMDYPW11gefCJ3FyQJrMbx150ICl6wmBQWT-FI9SjbMu7Ehw2wdVDGmteGDo/exec"
+SRC  = "https://script.google.com/macros/s/AKfycbzDrf9wMDYPW11ugeCJ3FyQJrMbx150ICl6wmBQWT-FI9SjbMu7Ehw2wdVDGmteGDo/exec?page=json"
+TOOLS = os.path.dirname(os.path.abspath(__file__))
+OUT  = os.path.dirname(TOOLS)
+CATS_EN = {"مصر":"misr","العالم":"alam","رياضة":"riyada","فن":"fan","اقتصاد":"ektesad","منوعات":"manawaat"}
+
+def esc(s): return html.escape(str(s or ""), quote=True)
+
+def load():
+    if len(sys.argv) > 1 and sys.argv[1] == "--local":
+        return json.load(open(os.path.join(TOOLS, "posts.sample.json"), encoding="utf-8"))
+    with urllib.request.urlopen(SRC, timeout=60) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+def cat_slug(c):
+    if c in CATS_EN: return CATS_EN[c]
+    out = "".join(ch if ch.isalnum() else "-" for ch in (c or "")).strip("-")
+    while "--" in out: out = out.replace("--", "-")
+    return out or "news"
+
+def page(title, desc, canonical, body, data, robots="index,follow", og_type="website", image="", jsonld="", rel=""):
+    cats = data["cats"]
+    nav = '<a href="%s/">الرئيسية</a>' % BASE
+    for c in cats:
+        nav += '<a href="%s/cat/%s.html">%s</a>' % (BASE, cat_slug(c), esc(c))
+    nav += '<a href="%s/latest.html">آخر الأخبار</a>' % BASE
+    nav = "".join('<a class="navlink" href="%s">%s</a>' % (h.split('href="',1)[1].split('"',1)[0], h.split('>',1)[1].rsplit('<',1)[0]) for h in [nav]) if False else ""
+    nav = ""
+    nav += '<a class="navlink" href="%s/">الرئيسية</a>' % BASE
+    for c in cats:
+        nav += '<a class="navlink" href="%s/cat/%s.html">%s</a>' % (BASE, cat_slug(c), esc(c))
+    nav += '<a class="navlink" href="%s/latest.html">آخر الأخبار</a>' % BASE
+
+    banner = ('<div class="demo">نسخة تجريبية: الأخبار اللي على الموقع دي أمثلة للعرض بس. '
+              'امسح صفوفها من الشيت وحط أخبارك الحقيقية، والباكس ده هيختفي لوحده.</div>') if data.get("demo") else ""
+    verify = '<meta name="google-site-verification" content="%s" />' % data.get("verify","") if data.get("verify") else ""
+    ld = '<script type="application/ld+json">%s</script>' % jsonld if jsonld else ""
+    img = '<meta property="og:image" content="%s" />' % esc(image) if image else ""
+
+    return f"""<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{esc(title)}</title>
+<meta name="description" content="{esc(desc)}" />
+<meta name="robots" content="{robots}" />
+<link rel="canonical" href="{esc(canonical)}" />
+<meta property="og:site_name" content="{esc(data['site'])}" />
+<meta property="og:type" content="{og_type}" />
+<meta property="og:title" content="{esc(title)}" />
+<meta property="og:description" content="{esc(desc)}" />
+<meta property="og:url" content="{esc(canonical)}" />
+{img}
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" content="#c8102e" />
+{verify}
+{ld}
+<link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="{rel}assets/style.css" />
+</head>
+<body>
+<header class="hdr"><div class="wrap hdrin">
+<a class="brand" href="{BASE}/">{esc(data['site'])}<span class="brand-en">{esc(data['siteEn'])}</span></a>
+<div class="tag">{esc(data['tagline'])}</div>
+<form class="sform" action="{BASE}/search.html" method="get">
+<input type="search" name="q" placeholder="دوّر على خبر…" aria-label="بحث" />
+<button type="submit" aria-label="ابحث">بحث</button>
+</form>
+</div></header>
+<nav class="nav"><div class="wrap navin">{nav}</div></nav>
+<main class="wrap">{banner}{body}</main>
+<footer class="ftr"><div class="wrap">
+<div class="fbrand">{esc(data['site'])} <span class="fbrand-en">{esc(data['siteEn'])}</span></div>
+<p>{esc(data['tagline'])}</p>
+<p class="small"><a href="{BASE}/about.html">عن الموقع</a> · <a href="{BASE}/latest.html">آخر الأخبار</a> · <a href="{BASE}/sitemap.xml">خريطة الموقع</a></p>
+<p class="small owner">الموقع مملوك ومُدار بواسطة <strong>{esc(data['owner'])}</strong></p>
+<p class="small muted">© {datetime.date.today().year} {esc(data['site'])} — {esc(data['owner'])}</p>
+</div></footer>
+</body></html>"""
+
+def card(p):
+    return ('<a class="card" href="%s/news/%s.html">%s<div class="cbody">%s%s<h3>%s</h3>'
+            '<div class="meta">%s</div></div></a>') % (
+        BASE, p["slug"],
+        ('<img src="%s" alt="%s" loading="lazy" />' % (esc(p["img"]), esc(p["title"]))) if p["img"] else "",
+        ('<span class="chip">%s</span>' % esc(p["cat"])) if p["cat"] else "",
+        ' <span class="chip gray">تجريبي</span>' if p["isDemo"] else "",
+        esc(p["title"]),
+        ('<span>%s</span>' % esc(p["dateText"])) if p["dateText"] else "")
+
+def item(p):
+    return ('<a class="item" href="%s/news/%s.html">%s<div class="itxt">%s%s<h3>%s</h3>'
+            '<div class="meta">%s</div></div></a>') % (
+        BASE, p["slug"],
+        ('<div class="thumb"><img src="%s" alt="%s" loading="lazy" /></div>' % (esc(p["img"]), esc(p["title"]))) if p["img"] else "",
+        ('<span class="chip">%s</span>' % esc(p["cat"])) if p["cat"] else "",
+        ' <span class="chip gray">تجريبي</span>' if p["isDemo"] else "",
+        esc(p["title"]),
+        ('<span>%s</span>' % esc(p["dateText"])) if p["dateText"] else "")
+
+def build():
+    data = load()
+    posts = data["posts"]
+    data["demo"] = any(p["isDemo"] for p in posts)
+    data["verify"] = os.environ.get("GSV", "")
+
+    os.makedirs(OUT, exist_ok=True)
+    for sub in ("news", "cat", "assets"):
+        if os.path.isdir(OUT + "/" + sub): shutil.rmtree(OUT + "/" + sub)
+    keep = {"README.md"}
+    for f in os.listdir(OUT):
+        if f in keep or f.startswith(".") or f == "_tools":
+            continue
+        if f.endswith((".html", ".xml", ".txt", ".json")) and os.path.isfile(OUT + "/" + f):
+            os.remove(OUT + "/" + f)
+    os.makedirs(OUT + "/news", exist_ok=True)
+    os.makedirs(OUT + "/cat", exist_ok=True)
+    os.makedirs(OUT + "/assets", exist_ok=True)
+    shutil.copy(os.path.join(TOOLS, "style.css"), OUT + "/assets/style.css")
+    imgdir = os.path.join(TOOLS, "img")
+    if os.path.isdir(imgdir):
+        os.makedirs(OUT + "/assets/img", exist_ok=True)
+        for f in os.listdir(imgdir):
+            shutil.copy(os.path.join(imgdir, f), OUT + "/assets/img/" + f)
+
+    site_ld = json.dumps({"@context":"https://schema.org","@type":"WebSite","name":data["site"],
+        "alternateName":data["siteEn"],"url":BASE+"/","inLanguage":"ar",
+        "publisher":{"@type":"Organization","name":data["site"],"alternateName":data["siteEn"],
+        "founder":{"@type":"Person","name":data["owner"]}}}, ensure_ascii=False)
+
+    # ---- الرئيسية
+    if posts:
+        hero = posts[0]
+        body = ('<a class="hero" href="%s/news/%s.html">%s<div class="hbody">%s%s<h1>%s</h1><p>%s</p>'
+                '<div class="meta">%s</div></div></a>') % (
+            BASE, hero["slug"],
+            ('<img src="%s" alt="%s" />' % (esc(hero["img"]), esc(hero["title"]))) if hero["img"] else "",
+            ('<span class="chip">%s</span>' % esc(hero["cat"])) if hero["cat"] else "",
+            ' <span class="chip gray">تجريبي</span>' if hero["isDemo"] else "",
+            esc(hero["title"]), esc(hero["excerpt"]),
+            ('<span>%s</span>' % esc(hero["dateText"])) if hero["dateText"] else "")
+        latest = posts[1:9]
+        if latest:
+            body += '<h2 class="sec">آخر الأخبار</h2><div class="list">' + "".join(item(p) for p in latest) + "</div>"
+        for c in data["cats"]:
+            arr = [p for p in posts if p["cat"] == c]
+            if not arr: continue
+            body += ('<details class="acc"><summary>%s<span class="cnt">%d خبر</span></summary>'
+                     '<div class="accin"><div class="grid">%s</div>'
+                     '<a class="alllink" href="%s/cat/%s.html">كل أخبار %s ←</a></div></details>') % (
+                esc(c), len(arr), "".join(card(p) for p in arr[:4]), BASE, cat_slug(c), esc(c))
+        home = page(data["site"] + " — " + data["tagline"], data["tagline"] + " — " + data["siteEn"] + " (" + data["site"] + ")",
+                    BASE + "/", body, data, image=hero["img"], jsonld=site_ld, rel="")
+    else:
+        home = page(data["site"], data["tagline"], BASE + "/",
+                    '<div class="empty">لسه مفيش أخبار منشورة.</div>', data, jsonld=site_ld)
+    open(OUT + "/index.html", "w", encoding="utf-8").write(home)
+
+    # ---- آخر الأخبار
+    body = '<h2 class="sec">آخر الأخبار</h2><div class="grid">' + "".join(card(p) for p in posts) + "</div>"
+    open(OUT + "/latest.html", "w", encoding="utf-8").write(
+        page("آخر الأخبار — " + data["site"], "كل آخر أخبار " + data["site"] + " — " + data["siteEn"],
+             BASE + "/latest.html", body, data, rel=""))
+
+    # ---- صفحة كل خبر
+    for i, p in enumerate(posts):
+        paras = "".join('<p>%s</p>' % esc(t.strip()) for t in p["body"].split("\n") if t.strip()) or '<p>%s</p>' % esc(p["excerpt"])
+        src = ""
+        if p["source"]:
+            if p["source"].startswith("http"):
+                src = '<div class="srcbox">المصدر: <a href="%s" rel="nofollow noopener" target="_blank">%s</a></div>' % (esc(p["source"]), esc(p["source"]))
+            else:
+                src = '<div class="srcbox">المصدر: %s</div>' % esc(p["source"])
+        rel_posts = [q for q in posts if q["cat"] == p["cat"] and q["slug"] != p["slug"]][:3]
+        for q in posts:
+            if len(rel_posts) >= 3: break
+            if q["slug"] != p["slug"] and q not in rel_posts: rel_posts.append(q)
+        relhtml = ""
+        if rel_posts:
+            relhtml = '<div class="rel"><h2 class="sec">أخبار ذات صلة</h2><div class="grid">' + "".join(card(q) for q in rel_posts) + "</div></div>"
+        ld = {"@context":"https://schema.org","@type":"NewsArticle","headline":p["title"],
+              "description":p["excerpt"],"inLanguage":"ar","mainEntityOfPage":"%s/news/%s.html" % (BASE, p["slug"]),
+              "author":{"@type":"Person","name":data["owner"]},
+              "publisher":{"@type":"Organization","name":data["site"],"alternateName":data["siteEn"],
+                           "founder":{"@type":"Person","name":data["owner"]}}}
+        if p["img"]: ld["image"] = [p["img"]]
+        if p["iso"]: ld["datePublished"] = p["iso"]
+        body = ('<div class="crumb"><a href="%s/">الرئيسية</a> / <a href="%s/cat/%s.html">%s</a></div>'
+                '<article class="post">%s%s<h1>%s</h1><div class="meta">%s</div>'
+                '<p class="byline">بقلم وإشراف: <strong>%s</strong></p>%s'
+                '<div class="body">%s</div>%s</article>%s') % (
+            BASE, BASE, cat_slug(p["cat"]), esc(p["cat"]),
+            ('<span class="chip">%s</span>' % esc(p["cat"])) if p["cat"] else "",
+            ' <span class="chip gray">تجريبي</span>' if p["isDemo"] else "",
+            esc(p["title"]),
+            ('<span>%s</span>' % esc(p["dateText"])) if p["dateText"] else "",
+            esc(data["owner"]),
+            ('<img class="postimg" src="%s" alt="%s" />' % (esc(p["img"]), esc(p["title"]))) if p["img"] else "",
+            paras, src, relhtml)
+        open(OUT + "/news/%s.html" % p["slug"], "w", encoding="utf-8").write(
+            page(p["title"] + " — " + data["site"] + " | " + data["siteEn"],
+                 p["excerpt"] + " — " + data["siteEn"] + " (" + data["site"] + ")",
+                 "%s/news/%s.html" % (BASE, p["slug"]), body, data,
+                 robots="noindex,follow" if p["isDemo"] else "index,follow",
+                 og_type="article", image=p["img"], jsonld=json.dumps(ld, ensure_ascii=False), rel="../"))
+
+    # ---- صفحات الأقسام
+    for c in data["cats"]:
+        arr = [p for p in posts if p["cat"] == c]
+        body = '<div class="crumb"><a href="%s/">الرئيسية</a> / %s</div><h2 class="sec">%s</h2>' % (BASE, esc(c), esc(c))
+        body += '<div class="grid">' + "".join(card(p) for p in arr) + "</div>" if arr else '<div class="empty">مفيش أخبار في القسم ده لسه.</div>'
+        open(OUT + "/cat/%s.html" % cat_slug(c), "w", encoding="utf-8").write(
+            page(c + " — " + data["site"] + " | " + data["siteEn"],
+                 "أخبار " + c + " من " + data["site"] + " — " + data["siteEn"],
+                 "%s/cat/%s.html" % (BASE, cat_slug(c)), body, data, rel="../"))
+
+    # ---- عن الموقع
+    body = ('<div class="crumb"><a href="%s/">الرئيسية</a> / عن الموقع</div><h2 class="sec">عن %s</h2>'
+            '<div class="body"><p>%s (%s) موقع أخبار عامة: %s.</p>'
+            '<p>الموقع مملوك ومُدار بواسطة <strong>%s</strong>، وكل الأخبار بتتنشر من لوحة تحكم بسيطة على شيت جوجل.</p>'
+            '<p>كل خبر بنذكر مصدره، والأخبار بتتكتب بكلامنا مش منقولة من مواقع تانية.</p></div>') % (
+        BASE, esc(data["site"]), esc(data["site"]), esc(data["siteEn"]), esc(data["tagline"]), esc(data["owner"]))
+    open(OUT + "/about.html", "w", encoding="utf-8").write(
+        page("عن الموقع — " + data["site"] + " | " + data["siteEn"], "عن موقع " + data["site"] + " — " + data["siteEn"],
+             BASE + "/about.html", body, data, rel=""))
+
+    # ---- البحث
+    body = ('<div class="crumb"><a href="%s/">الرئيسية</a> / بحث</div><h2 class="sec">ابحث في الأخبار</h2>'
+            '<form class="sform" style="justify-content:flex-start;margin:12px 0 18px" action="%s/search.html" method="get">'
+            '<input id="q" type="search" name="q" placeholder="اكتب كلمة…" aria-label="بحث" />'
+            '<button type="submit">ابحث</button></form><div id="out" class="list"></div>'
+            '<script>'
+            'var idx=[];fetch("%s/search-index.json").then(function(r){return r.json()}).then(function(d){idx=d;run();});'
+            'function norm(s){return (s||"").toLowerCase().replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/\\s+/g," ");}'
+            'function run(){var q=new URLSearchParams(location.search).get("q")||"";var out=document.getElementById("out");'
+            'document.getElementById("q").value=q;var nq=norm(q.trim());'
+            'if(!nq){out.innerHTML="";return;}'
+            'var hits=idx.filter(function(p){return norm(p.t).indexOf(nq)>=0||norm(p.b).indexOf(nq)>=0||norm(p.c).indexOf(nq)>=0;});'
+            'if(!hits.length){out.innerHTML=\'<div class="empty">مفيش نتايج عن «\'+q+\'».</div>\';return;}'
+            'out.innerHTML=hits.map(function(p){return \'<a class="item" href="\'+p.u+\'"><div class="itxt"><span class="chip">\'+p.c+\'</span><h3>\'+p.t+\'</h3><div class="meta"><span>\'+p.d+\'</span></div></div></a>\';}).join("");}'
+            '</script>') % (BASE, BASE, BASE)
+    open(OUT + "/search.html", "w", encoding="utf-8").write(
+        page("بحث — " + data["site"] + " | " + data["siteEn"], "ابحث في أخبار " + data["site"],
+             BASE + "/search.html", body, data, robots="noindex,follow", rel=""))
+
+    # ---- فهرس البحث
+    idx = [{"t": p["title"], "b": p["body"][:400], "c": p["cat"], "d": p["dateText"],
+            "u": "%s/news/%s.html" % (BASE, p["slug"])} for p in posts]
+    open(OUT + "/search-index.json", "w", encoding="utf-8").write(json.dumps(idx, ensure_ascii=False))
+
+    # ---- 404
+    open(OUT + "/404.html", "w", encoding="utf-8").write(
+        page("الصفحة مش موجودة — " + data["site"],
+             "الصفحة اللي بتدور عليها مش موجودة", BASE + "/404.html",
+             '<div class="empty">الصفحة دي مش موجودة.<br /><br /><a class="alllink" style="margin:0" href="%s/">← ارجع للرئيسية</a></div>' % BASE,
+             data, robots="noindex,follow", rel=""))
+
+    # ---- sitemap + robots
+    today = datetime.date.today().isoformat()
+    urls = [(BASE + "/", "1.0", "hourly", today), (BASE + "/latest.html", "0.9", "hourly", today),
+            (BASE + "/about.html", "0.3", "monthly", today)]
+    for c in data["cats"]:
+        if any(p["cat"] == c for p in posts):
+            urls.append(("%s/cat/%s.html" % (BASE, cat_slug(c)), "0.7", "daily", today))
+    for p in posts:
+        if p["isDemo"]: continue
+        urls.append(("%s/news/%s.html" % (BASE, p["slug"]), "0.8", "daily", p["iso"] or today))
+    sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+    for u, pri, freq, last in urls:
+        sm += "  <url><loc>%s</loc><lastmod>%s</lastmod><changefreq>%s</changefreq><priority>%s</priority></url>\n" % (esc(u), last, freq, pri)
+    sm += "</urlset>\n"
+    open(OUT + "/sitemap.xml", "w", encoding="utf-8").write(sm)
+    open(OUT + "/robots.txt", "w", encoding="utf-8").write(
+        "User-agent: *\nAllow: /\n\nSitemap: %s/sitemap.xml\n" % BASE)
+    open(OUT + "/.nojekyll", "w").write("")
+
+    print("built %d posts, %d urls in sitemap, demo=%s" % (len(posts), len(urls), data["demo"]))
+
+if __name__ == "__main__":
+    build()
