@@ -74,3 +74,9 @@ article.post .lead{font-size:16.5px;color:#374151;margin:10px 0 0}
 .byline strong{color:#111827}
 @media(min-width:680px){.grid{grid-template-columns:1fr 1fr}.hero h1{font-size:31px}.brand{font-size:30px}article.post h1{font-size:34px}.item .thumb{width:150px;height:96px;flex:0 0 150px}}
 @media(min-width:960px){.grid{grid-template-columns:1fr 1fr 1fr}.hero{display:grid;grid-template-columns:1.25fr 1fr}.hero img{aspect-ratio:auto;height:100%}}
+
+/* صفحة مصادر الصور */
+.credits{width:100%;border-collapse:collapse;margin-top:14px;font-size:15px}
+.credits th{text-align:right;background:#f4f4f6;padding:10px 8px;border-bottom:2px solid #e6e6ea;white-space:nowrap}
+.credits td{padding:8px;border-bottom:1px solid #eee;vertical-align:middle}
+.credits td img{width:150px;height:84px;object-fit:cover;border-radius:8px;display:block}
