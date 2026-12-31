@@ -38,6 +38,11 @@ def page(title, desc, canonical, body, data, robots="index,follow", og_type="web
 
     banner = ('<div class="demo">نسخة تجريبية: الأخبار اللي على الموقع دي أمثلة للعرض بس. '
               'امسح صفوفها من الشيت وحط أخبارك الحقيقية، والباكس ده هيختفي لوحده.</div>') if data.get("demo") else ""
+    GA_ID = "G-YFYJB1K3Y7"
+    ga = ('<script async src="https://www.googletagmanager.com/gtag/js?id=%s"></script>\n'
+          '<script>window.dataLayer = window.dataLayer || [];'
+          'function gtag(){dataLayer.push(arguments);}'
+          "gtag('js', new Date());gtag('config', '%s');</script>\n") % (GA_ID, GA_ID)
     verify = '<meta name="google-site-verification" content="%s" />' % data.get("verify","") if data.get("verify") else ""
     ld = '<script type="application/ld+json">%s</script>' % jsonld if jsonld else ""
     img = '<meta property="og:image" content="%s" />' % esc(image) if image else ""
@@ -60,6 +65,7 @@ def page(title, desc, canonical, body, data, robots="index,follow", og_type="web
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="theme-color" content="#c8102e" />
 {verify}
+{ga}
 {ld}
 <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet" />
