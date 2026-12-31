@@ -14,6 +14,8 @@ if [ ! -f /tmp/k/id ]; then
 fi
 export GIT_SSH_COMMAND="ssh -i /tmp/k/id -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/workspace/.ssh/known_hosts"
 
+export GSV="${GSV:-o4z6mdKVFtik9aaEzefBR7FK3e2GTYaMiPG3ChszbJg}"
+
 rm -rf "$WORK"
 git clone -q "$REMOTE" "$WORK"
 
