@@ -109,6 +109,9 @@ def build():
     data = load()
     posts = data["posts"]
     data["demo"] = any(p["isDemo"] for p in posts)
+    for _p in posts:
+        if not _p.get("img"):
+            _p["img"] = "%s/assets/img/%s.svg" % (BASE, cat_slug(_p.get("cat") or ""))
     data["verify"] = os.environ.get("GSV", "")
 
     os.makedirs(OUT, exist_ok=True)
@@ -128,7 +131,14 @@ def build():
     if os.path.isdir(imgdir):
         os.makedirs(OUT + "/assets/img", exist_ok=True)
         for f in os.listdir(imgdir):
-            shutil.copy(os.path.join(imgdir, f), OUT + "/assets/img/" + f)
+            src = os.path.join(imgdir, f)
+            if os.path.isfile(src):
+                shutil.copy(src, OUT + "/assets/img/" + f)
+        news = os.path.join(imgdir, "news")
+        if os.path.isdir(news):
+            os.makedirs(OUT + "/assets/img/news", exist_ok=True)
+            for f in os.listdir(news):
+                shutil.copy(os.path.join(news, f), OUT + "/assets/img/news/" + f)
 
     site_ld = json.dumps({"@context":"https://schema.org","@type":"WebSite","name":data["site"],
         "alternateName":data["siteEn"],"url":BASE+"/","inLanguage":"ar",
