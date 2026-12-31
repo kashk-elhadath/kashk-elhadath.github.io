@@ -79,7 +79,7 @@ def page(title, desc, canonical, body, data, robots="index,follow", og_type="web
 <footer class="ftr"><div class="wrap">
 <div class="fbrand">{esc(data['site'])} <span class="fbrand-en">{esc(data['siteEn'])}</span></div>
 <p>{esc(data['tagline'])}</p>
-<p class="small"><a href="{BASE}/about.html">عن الموقع</a> · <a href="{BASE}/latest.html">آخر الأخبار</a> · <a href="{BASE}/sitemap.xml">خريطة الموقع</a></p>
+<p class="small"><a href="{BASE}/about.html">عن الموقع</a> · <a href="{BASE}/latest.html">آخر الأخبار</a> · <a href="{BASE}/sitemap.xml">خريطة الموقع</a> · <a href="{BASE}/credits.html">مصادر الصور</a></p>
 <p class="small owner">الموقع مملوك ومُدار بواسطة <strong>{esc(data['owner'])}</strong></p>
 <p class="small muted">© {datetime.date.today().year} {esc(data['site'])} — {esc(data['owner'])}</p>
 </div></footer>
@@ -240,6 +240,52 @@ def build():
     open(OUT + "/about.html", "w", encoding="utf-8").write(
         page("عن الموقع — " + data["site"] + " | " + data["siteEn"], "عن موقع " + data["site"] + " — " + data["siteEn"],
              BASE + "/about.html", body, data, rel=""))
+
+    # ---- مصادر الصور
+    labels = {
+        "oil.jpg": "صورة نفط", "monorail.jpg": "قطار أحادي الخط (مونوريل)",
+        "ukraine.jpg": "علم أوكرانيا", "unifil.jpg": "قوات اليونيفيل",
+        "league.jpg": "شعار الدوري المصري الممتاز", "covid.jpg": "رسم لفيروس كورونا",
+        "egyptcup.jpg": "مباراة كرة قدم", "arts.jpg": "كلاكيت سينما مصري",
+        "f35.jpg": "طائرة إف-35", "usd.jpg": "أوراق دولار أمريكي",
+        "nye.jpg": "ألعاب نارية ليلة رأس السنة", "silver.jpg": "بلورة فضة",
+        "cabinet.jpg": "شعار مصر", "egx.jpg": "مقر البورصة المصرية",
+        "football.jpg": "كرة قدم في ملعب", "fog.jpg": "صباح شبورة",
+        "concerts.jpg": "حفل موسيقي", "market.jpg": "سوبر ماركت",
+        "aswan.jpg": "كورنيش النيل بأسوان", "alexandria.jpg": "كورنيش الإسكندرية",
+        "gulf.jpg": "أفق دبي", "dash.jpg": "أحمد داش في مهرجان الجونة السينمائي",
+        "stage.jpg": "مسرح حفل موسيقي", "asala.jpg": "الفنانة أصالة",
+        "propertytax.jpg": "مدينة سكنية من الجو (مدينتي)", "currencies.jpg": "أوراق دولار أمريكي",
+        "gold.jpg": "سبيكة ذهب",
+    }
+    keymap = {
+        "oil.jpg": "oil", "monorail.jpg": "monorail", "ukraine.jpg": "ukraine", "unifil.jpg": "unifil",
+        "league.jpg": "league", "covid.jpg": "covid", "egyptcup.jpg": "egyptcup", "arts.jpg": "arts",
+        "f35.jpg": "f35", "usd.jpg": "usd", "nye.jpg": "nye", "silver.jpg": "silver",
+        "cabinet.jpg": "cabinet", "egx.jpg": "egx", "football.jpg": "football", "fog.jpg": "fog",
+        "concerts.jpg": "concerts", "market.jpg": "market", "aswan.jpg": "aswan",
+        "alexandria.jpg": "alexandria", "gulf.jpg": "gulf", "dash.jpg": "dash", "stage.jpg": "stage",
+        "asala.jpg": "asala", "propertytax.jpg": "propertytax", "currencies.jpg": "currencies",
+        "gold.jpg": "gold_new",
+    }
+    try:
+        _cr = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "img", "news", "CREDITS.json"), encoding="utf-8"))
+    except Exception:
+        _cr = {}
+    rows = []
+    for fname in sorted(labels):
+        c = _cr.get(keymap.get(fname, ""), {})
+        rows.append('<tr><td><img src="%s/assets/img/news/%s" alt="%s" loading="lazy" /></td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (
+            BASE, fname, esc(labels[fname]), esc(labels[fname]), esc(c.get("author") or "—"), esc(c.get("lic") or "—"),
+            ('<a href="%s" rel="nofollow noopener" target="_blank">الملف</a>' % esc(c["page"])) if c.get("page") else "—"))
+    body = ('<div class="crumb"><a href="%s/">الرئيسية</a> / مصادر الصور</div>'
+            '<h2 class="sec">مصادر الصور</h2>'
+            '<div class="body"><p>كل صور الموقع حرة الترخيص، أغلبها من ويكيميديا كومنز، ومحمّلة على سيرفر الموقع نفسه. الجدول ده فيه كل صورة مع وصفها واسم المصوّر والترخيص ورابط الملف الأصلي.</p>'
+            '<div style="overflow-x:auto"><table class="credits"><thead><tr><th>الصورة</th><th>الوصف</th><th>المصوّر</th><th>الترخيص</th><th>الملف</th></tr></thead><tbody>%s</tbody></table></div>'
+            '<p class="small muted">لو صاحب حقوق أي صورة عايز تعديل أو إزالة، يتواصل معانا ونستجيب فورًا.</p></div>') % (BASE, "".join(rows))
+    open(OUT + "/credits.html", "w", encoding="utf-8").write(
+        page("مصادر الصور — " + data["site"], "مصادر الصور وتراخيصها في موقع " + data["site"],
+             BASE + "/credits.html", body, data, rel=""))
 
     # ---- البحث
     body = ('<div class="crumb"><a href="%s/">الرئيسية</a> / بحث</div><h2 class="sec">ابحث في الأخبار</h2>'
