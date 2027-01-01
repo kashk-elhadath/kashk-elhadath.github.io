@@ -263,7 +263,7 @@ def build():
     for i, p in enumerate(posts):
         def _para(t):
             s = esc(t.strip())
-            return re.sub(r'\[([^\]]{1,120})\]\((https?://[^)\s]{4,300})\)',
+            return re.sub(r'\[([^\]]{1,120})\]\((https?://[^)\s]{4,2000})\)',
                           lambda m: '<a href="%s">%s</a>' % (m.group(2), m.group(1)), s)
         paras = "".join('<p>%s</p>' % _para(t) for t in p["body"].split("\n") if t.strip()) or '<p>%s</p>' % esc(p["excerpt"])
         src = ""
