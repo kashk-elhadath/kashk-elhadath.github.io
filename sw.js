@@ -1,0 +1,39 @@
+// service worker — كشك الحدث
+const CACHE = 'kashk-20270101-90';
+const PRECACHE = ["/", "/latest.html", "/offline.html", "/assets/style.css", "/assets/img/icon-192.png", "/assets/img/icon-512.png", "/assets/img/card-1200x630.png", "/site.webmanifest", "/news/الباب-المغلق-أسامة-سعد-يجمع-عدد-ا-كبير-ا-من-الفنانين-في-عمله-المقبل.html", "/assets/img/news/osama-saad-bab.jpg", "/news/الجيش-اللبناني-إصابة-24-عسكري-ا-وأمني-ا-في-احتجاجات-بيروت-ويحذر-من.html", "/news/الأهلي-يعبر-السويس-بتروجت-2-0-في-الوقت-الإضافي-ويبلغ-ربع-نهائي-كأس-مصر.html", "/news/راؤول-كاسترو-في-أول-تصريح-بعد-الضربة-الأمريكية-كوبا-ستتجاوز-كل-العقبات.html", "/news/عدي-أول-مولود-في-مصر-خلال-2027-من-نجع-حمادي-في-قنا.html", "/news/تايوان-هي-تايوان-رئيس-تايوان-يرد-على-تصريحات-ترامب-بضمها-للصين.html", "/news/غزة-الحصيلة-ترتفع-إلى-15-قتيل-ا-في-أول-أيام-2027-وحماس-تدعو-لعدم-منح.html", "/news/الذهب-ينهي-2026-بأسوأ-أداء-منذ-2013-والفضة-تسجل-أكبر-هبوط-سنوي-منذ.html", "/news/عشرات-الضحايا-في-قصف-حوثي-استهدف-مسجد-ا-أثناء-صلاة-الجمعة-في-تعز.html", "/news/صور-أقمار-صناعية-إيران-تعزز-تحصينات-موقع-جبل-الفأس-بعد-تهديدات-ترامب.html", "/news/حصيلة-انهيار-ثلجي-كشمير-ترتفع-إلى-أكثر-من-40-قتيل-ا-وعشرات-المفقودين.html", "/news/العمل-صرف-منحة-العمالة-غير-المنتظمة-1500-جنيه-من-منافذ-البريد-بالرقم.html", "/news/النيابة-العامة-تلغي-تداول-المحررات-الورقية-في-نيابات-المرور-شهادات.html", "/assets/img/misr.svg", "/news/مقتل-مصور-الجزيرة-الطيب-حسن-في-هجوم-مسي-رة-على-فندق-شرقي-السودان.html", "/assets/img/alam.svg", "/news/إعلام-حوثي-11-قتيل-ا-في-غارة-سعودية-على-سكن-عمال-بمصنع-أسمنت-شمال.html"];
+self.addEventListener('install', function(e){
+  e.waitUntil(caches.open(CACHE).then(function(c){
+    return Promise.all(PRECACHE.map(function(u){
+      return c.add(new Request(u, {cache:'reload'})).catch(function(){});
+    }));
+  }).then(function(){ return self.skipWaiting(); }));
+});
+self.addEventListener('activate', function(e){
+  e.waitUntil(caches.keys().then(function(ks){
+    return Promise.all(ks.filter(function(k){ return k!==CACHE; }).map(function(k){ return caches.delete(k); }));
+  }).then(function(){ return self.clients.claim(); }));
+});
+self.addEventListener('fetch', function(e){
+  var req = e.request;
+  if (req.method !== 'GET') return;
+  var url = new URL(req.url);
+  if (url.origin !== location.origin) return;
+  if (req.mode === 'navigate') {
+    e.respondWith(fetch(req).then(function(r){
+      var cp = r.clone();
+      caches.open(CACHE).then(function(c){ c.put(req, cp); });
+      return r;
+    }).catch(function(){
+      return caches.match(req).then(function(m){ return m || caches.match('/offline.html'); });
+    }));
+    return;
+  }
+  e.respondWith(caches.match(req).then(function(m){
+    if (m) return m;
+    return fetch(req).then(function(r){
+      var cp = r.clone();
+      caches.open(CACHE).then(function(c){ c.put(req, cp); });
+      return r;
+    });
+  }));
+});
