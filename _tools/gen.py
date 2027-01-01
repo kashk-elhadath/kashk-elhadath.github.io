@@ -84,6 +84,7 @@ def page(title, desc, canonical, body, data, robots="index,follow", og_type="web
     for c in cats:
         nav += '<a class="navlink" href="%s/cat/%s.html">%s</a>' % (BASE, cat_slug(c), esc(c))
     nav += '<a class="navlink" href="%s/latest.html">آخر الأخبار</a>' % BASE
+    nav += '<a class="navlink" href="%s/tv.html">كشك TV</a>' % BASE
 
     banner = ('<div class="demo">نسخة تجريبية: الأخبار اللي على الموقع دي أمثلة للعرض بس. '
               'امسح صفوفها من الشيت وحط أخبارك الحقيقية، والباكس ده هيختفي لوحده.</div>') if data.get("demo") else ""
@@ -183,6 +184,26 @@ def item(p):
         ' <span class="chip gray">تجريبي</span>' if p["isDemo"] else "",
         esc(p["title"]),
         ('<span>%s</span>' % esc(p["dateText"])) if p["dateText"] else "")
+
+def fetch_tv():
+    url = "https://www.youtube.com/feeds/videos.xml?channel_id=UCuub_60f_MthQ7FaccdmeTA"
+    try:
+        with urllib.request.urlopen(url, timeout=25) as r:
+            x = r.read().decode("utf-8", "replace")
+        ids = re.findall(r"<yt:videoId>([^<]+)</yt:videoId>", x)
+        titles = re.findall(r"<media:title>([^<]*)</media:title>", x)
+        if not titles:
+            titles = re.findall(r"<title>([^<]*)</title>", x)[1:]
+        vids = [(i, titles[n] if n < len(titles) else "الجانب المظلم") for n, i in enumerate(ids)]
+        if vids:
+            return vids
+    except Exception:
+        pass
+    try:
+        fb = json.load(open(os.path.join(TOOLS, "tv_fallback.json"), encoding="utf-8"))
+        return [(v["id"], v.get("title") or "الجانب المظلم") for v in fb]
+    except Exception:
+        return []
 
 def build():
     data = load()
@@ -439,6 +460,44 @@ def build():
                   {"src": "/assets/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}],
         "shortcuts": [{"name": "آخر الأخبار", "short_name": "آخر الأخبار", "url": "/latest.html"}]},
         ensure_ascii=False))
+
+    # ---- صفحة القناة /tv
+    tv_videos = fetch_tv()
+    ticker_items = "".join(
+        '<a class="tk" href="%s/news/%s.html">%s</a><span class="tkdot">•</span>' % (BASE, q["slug"], esc(q["title"]))
+        for q in posts[:14])
+    side = "".join(
+        '<a class="tvcard" href="%s/news/%s.html"><span class="tvthumb"><img src="%s" alt="%s" loading="lazy" /></span>'
+        '<span class="tvtxt"><span class="chip">%s</span><strong>%s</strong></span></a>' % (
+            BASE, q["slug"], esc(q["img"]), esc(q["title"]), esc(q["cat"]), esc(q["title"]))
+        for q in posts[:6])
+    vids_js = json.dumps([v[0] for v in tv_videos], ensure_ascii=False)
+    tv_body = ('<div class="tvhead"><span class="livebadge"><span class="livedot"></span>مباشر</span>'
+               '<h1 class="tvt">قناة كشك الحدث</h1>'
+               '<span class="tvsub">الجانب المظلم — قصص رعب مصرية</span></div>'
+               '<div class="tvwrap"><div class="tvmain">'
+               '<div class="tvplayer" id="tvplayer"><div id="ytframe"></div>'
+               '<div class="tvctl"><button id="unmute" type="button">تشغيل الصوت</button>'
+               '<button id="nextv" type="button">التالي ⏭</button>'
+               '<button id="fs" type="button">شاشة كاملة ⛶</button></div></div>'
+               '<div class="tickerwrap"><span class="tkhead">آخر الأخبار</span>'
+               '<div class="ticker"><div class="tkrun">%(ticker)s%(ticker)s</div></div></div>'
+               '</div><aside class="tvside">%(side)s</aside></div>'
+               '<script src="https://www.youtube.com/iframe_api"></script>'
+               '<script>'
+               'var TV=%(vids)s,cur=0,pl=null;'
+               'function onYouTubeIframeAPIReady(){'
+               'if(!TV.length){document.getElementById("ytframe").innerHTML="<p style=\"padding:20px\">مفيش فيديوهات متاحة دلوقتي.</p>";return;}'
+               'pl=new YT.Player("ytframe",{videoId:TV[0],playerVars:{autoplay:1,mute:1,controls:1,rel:0,modestbranding:1,playsinline:1,loop:0},'
+               'events:{onStateChange:function(e){if(e.data===0){cur=(cur+1)%%TV.length;pl.loadVideoById(TV[cur]);}}}});}'
+               'document.getElementById("nextv").onclick=function(){if(pl&&pl.loadVideoById){cur=(cur+1)%%TV.length;pl.loadVideoById(TV[cur]);}};'
+               'document.getElementById("unmute").onclick=function(){if(pl&&pl.unMute){pl.unMute();pl.setVolume(100);this.textContent="الصوت شغال";}};'
+               'document.getElementById("fs").onclick=function(){var el=document.getElementById("tvplayer");'
+               'if(document.fullscreenElement){document.exitFullscreen();}else if(el.requestFullscreen){el.requestFullscreen();}};'
+               '</script>') % {"ticker": ticker_items, "side": side, "vids": vids_js}
+    open(OUT + "/tv.html", "w", encoding="utf-8").write(
+        page("قناة كشك الحدث — بث مستمر", "قناة كشك الحدث: فيديوهات الجانب المظلم بث مستمر مع آخر الأخبار",
+             BASE + "/tv.html", tv_body, data, rel=""))
 
     # ---- صفحة أوفلاين
     offline_body = ('<div class="crumb"><a href="%s/">الرئيسية</a> / مفيش اتصال</div>'
