@@ -245,7 +245,7 @@ def build():
                  p["excerpt"] + " — " + data["siteEn"] + " (" + data["site"] + ")",
                  "%s/news/%s.html" % (BASE, p["slug"]), body, data,
                  robots="noindex,follow" if p["isDemo"] else "index,follow",
-                 og_type="article", image=p["img"], image_alt=p["title"], jsonld=json.dumps(ld, ensure_ascii=False), rel="../"))
+                 og_type="article", image=(p["img"] if not p["img"].lower().endswith(".svg") else ""), image_alt=p["title"], jsonld=json.dumps(ld, ensure_ascii=False), rel="../"))
 
     # ---- صفحات الأقسام
     for c in data["cats"]:
@@ -355,7 +355,8 @@ def build():
             urls.append(("%s/cat/%s.html" % (BASE, cat_slug(c)), "0.7", "daily", today, None, None))
     for p in posts:
         if p["isDemo"]: continue
-        urls.append(("%s/news/%s.html" % (BASE, p["slug"]), "0.8", "daily", p["iso"] or today, p["img"], p["title"]))
+        urls.append(("%s/news/%s.html" % (BASE, p["slug"]), "0.8", "daily", p["iso"] or today,
+                     (p["img"] if not p["img"].lower().endswith(".svg") else None), p["title"]))
     sm = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
           'xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n')
     for u, pri, freq, last, img, imgt in urls:
