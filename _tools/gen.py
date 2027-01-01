@@ -487,7 +487,7 @@ def build():
                '<script>'
                'var TV=%(vids)s,cur=0,pl=null;'
                'function onYouTubeIframeAPIReady(){'
-               'if(!TV.length){document.getElementById("ytframe").innerHTML="<p style=\"padding:20px\">مفيش فيديوهات متاحة دلوقتي.</p>";return;}'
+               'if(!TV.length){document.getElementById("ytframe").innerHTML="<p>مفيش فيديوهات متاحة دلوقتي.</p>";return;}'
                'pl=new YT.Player("ytframe",{videoId:TV[0],playerVars:{autoplay:1,mute:1,controls:1,rel:0,modestbranding:1,playsinline:1,loop:0},'
                'events:{onStateChange:function(e){if(e.data===0){cur=(cur+1)%%TV.length;pl.loadVideoById(TV[cur]);}}}});}'
                'document.getElementById("nextv").onclick=function(){if(pl&&pl.loadVideoById){cur=(cur+1)%%TV.length;pl.loadVideoById(TV[cur]);}};'
