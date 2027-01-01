@@ -11,6 +11,44 @@ CATS_EN = {"مصر":"misr","العالم":"alam","رياضة":"riyada","فن":"f
 
 def esc(s): return html.escape(str(s or ""), quote=True)
 
+def pwa_js(BASE, data):
+    return """<script>
+(function(){
+  if('serviceWorker' in navigator){
+    window.addEventListener('load',function(){navigator.serviceWorker.register('%s/sw.js',{scope:'/'}).catch(function(){});});
+  }
+  var KEY='kashk-install-bar';
+  function dismissed(){try{return localStorage.getItem(KEY)==='1'}catch(e){return false}}
+  function mark(){try{localStorage.setItem(KEY,'1')}catch(e){}}
+  if(dismissed())return;
+  var deferred=null;
+  function show(msg,btnText){
+    if(document.getElementById('kashk-install'))return;
+    var d=document.createElement('div');
+    d.id='kashk-install';d.setAttribute('dir','rtl');
+    d.style.cssText='position:fixed;inset-inline:12px;bottom:12px;z-index:9999;background:#0f1115;color:#fff;border:1px solid #c8102e;border-radius:14px;padding:12px 14px;font-family:Cairo,Tahoma,Arial,sans-serif;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.28);display:flex;gap:10px;align-items:center;flex-wrap:wrap';
+    var s=document.createElement('div');s.textContent=msg;s.style.cssText='flex:1;min-width:180px;line-height:1.6';
+    d.appendChild(s);
+    if(btnText){
+      var b=document.createElement('button');b.textContent=btnText;
+      b.style.cssText='border:0;background:#c8102e;color:#fff;border-radius:999px;padding:8px 16px;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer';
+      b.onclick=function(){ if(deferred){deferred.prompt();deferred=null;} mark(); d.remove(); };
+      d.appendChild(b);
+    }
+    var x=document.createElement('button');x.textContent='مش دلوقتي';x.setAttribute('aria-label','إغلاق');
+    x.style.cssText='border:0;background:transparent;color:#9ca3af;font-family:inherit;font-size:13px;cursor:pointer;padding:6px';
+    x.onclick=function(){mark();d.remove();};
+    d.appendChild(x);
+    document.body.appendChild(d);
+  }
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;show('ثبّت «%s» على شاشتك الرئيسية وتابع الأخبار من غير ما تفتح المتصفح','تثبيت');});
+  window.addEventListener('appinstalled',function(){mark();var d=document.getElementById('kashk-install');if(d)d.remove();});
+  var ios=/iPad|iPhone|iPod/.test(navigator.userAgent);
+  var standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  if(ios&&!standalone){show('لتثبيت «%s»: اضغط زر المشاركة في سفاري ثم «إضافة إلى الشاشة الرئيسية»',null);}
+})();
+</script>""" % (BASE, esc(data["site"]), esc(data["site"]))
+
 def load():
     if len(sys.argv) > 1 and sys.argv[1] == "--local":
         return json.load(open(os.path.join(TOOLS, "posts.sample.json"), encoding="utf-8"))
@@ -59,6 +97,7 @@ def page(title, desc, canonical, body, data, robots="index,follow", og_type="web
         esc(image), esc(image_alt), esc(image), esc(image_alt), esc(title), esc(desc))
     if image == CARD:
         img += '\n<meta property="og:image:width" content="1200" />\n<meta property="og:image:height" content="630" />'
+    pwa = pwa_js(BASE, data)
 
     return f"""<!DOCTYPE html>
 <html lang="ar" dir="rtl">
@@ -74,6 +113,10 @@ def page(title, desc, canonical, body, data, robots="index,follow", og_type="web
 <link rel="icon" type="image/png" sizes="512x512" href="{BASE}/assets/img/icon-512.png" />
 <link rel="apple-touch-icon" sizes="180x180" href="{BASE}/assets/img/apple-touch-icon.png" />
 <link rel="manifest" href="{BASE}/site.webmanifest" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="{esc(data['site'])}" />
 <meta property="og:site_name" content="{esc(data['site'])}" />
 <meta property="og:type" content="{og_type}" />
 <meta property="og:title" content="{esc(title)}" />
@@ -107,6 +150,7 @@ def page(title, desc, canonical, body, data, robots="index,follow", og_type="web
 <p class="small owner">الموقع مملوك ومُدار بواسطة <strong>{esc(data['owner'])}</strong></p>
 <p class="small muted">© {datetime.date.today().year} {esc(data['site'])} — {esc(data['owner'])}</p>
 </div></footer>
+{pwa}
 </body></html>"""
 
 def card(p):
@@ -369,13 +413,78 @@ def build():
     open(OUT + "/robots.txt", "w", encoding="utf-8").write(
         "User-agent: *\nAllow: /\n\nSitemap: %s/sitemap.xml\n" % BASE)
     open(OUT + "/site.webmanifest", "w", encoding="utf-8").write(json.dumps({
+        "id": "/",
         "name": data["site"], "short_name": data["site"], "lang": "ar", "dir": "rtl",
-        "start_url": "/", "scope": "/", "display": "standalone",
+        "start_url": "/?src=pwa", "scope": "/", "display": "standalone", "orientation": "portrait-primary",
         "background_color": "#0f1115", "theme_color": "#c8102e",
         "description": data["tagline"],
+        "categories": ["news", "magazines"],
         "icons": [{"src": "/assets/img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-                  {"src": "/assets/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}]},
+                  {"src": "/assets/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+                  {"src": "/assets/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}],
+        "shortcuts": [{"name": "آخر الأخبار", "short_name": "آخر الأخبار", "url": "/latest.html"}]},
         ensure_ascii=False))
+
+    # ---- صفحة أوفلاين
+    offline_body = ('<div class="crumb"><a href="%s/">الرئيسية</a> / مفيش اتصال</div>'
+                    '<h2 class="sec">مفيش اتصال بالإنترنت</h2>'
+                    '<div class="body"><p>يبدو إن النت قطع. آخر الأخبار اللي فتحتها قبل كده محفوظة على جهازك وهتفتح عادي.</p>'
+                    '<p>جرّب تحديث الصفحة لما الاتصال يرجع، أو ارجع للصفحة الرئيسية المحفوظة.</p>'
+                    '<p><a class="alllink" style="margin:0" href="%s/">← الرئيسية</a></p></div>') % (BASE, BASE)
+    open(OUT + "/offline.html", "w", encoding="utf-8").write(
+        page("مفيش اتصال — " + data["site"], "مفيش اتصال بالإنترنت — " + data["site"],
+             BASE + "/offline.html", offline_body, data, robots="noindex,follow", rel=""))
+
+    # ---- service worker
+    stamp = today.replace("-", "") + "-" + str(len(posts))
+    precache = ["/", "/latest.html", "/offline.html", "/assets/style.css",
+                "/assets/img/icon-192.png", "/assets/img/icon-512.png", "/assets/img/card-1200x630.png",
+                "/site.webmanifest"]
+    for p in posts[:15]:
+        precache.append("/news/%s.html" % p["slug"])
+        if p.get("img") and p["img"].startswith(BASE + "/"):
+            precache.append(p["img"][len(BASE):])
+    sw = """// service worker — كشك الحدث
+const CACHE = 'kashk-%(stamp)s';
+const PRECACHE = %(list)s;
+self.addEventListener('install', function(e){
+  e.waitUntil(caches.open(CACHE).then(function(c){
+    return Promise.all(PRECACHE.map(function(u){
+      return c.add(new Request(u, {cache:'reload'})).catch(function(){});
+    }));
+  }).then(function(){ return self.skipWaiting(); }));
+});
+self.addEventListener('activate', function(e){
+  e.waitUntil(caches.keys().then(function(ks){
+    return Promise.all(ks.filter(function(k){ return k!==CACHE; }).map(function(k){ return caches.delete(k); }));
+  }).then(function(){ return self.clients.claim(); }));
+});
+self.addEventListener('fetch', function(e){
+  var req = e.request;
+  if (req.method !== 'GET') return;
+  var url = new URL(req.url);
+  if (url.origin !== location.origin) return;
+  if (req.mode === 'navigate') {
+    e.respondWith(fetch(req).then(function(r){
+      var cp = r.clone();
+      caches.open(CACHE).then(function(c){ c.put(req, cp); });
+      return r;
+    }).catch(function(){
+      return caches.match(req).then(function(m){ return m || caches.match('/offline.html'); });
+    }));
+    return;
+  }
+  e.respondWith(caches.match(req).then(function(m){
+    if (m) return m;
+    return fetch(req).then(function(r){
+      var cp = r.clone();
+      caches.open(CACHE).then(function(c){ c.put(req, cp); });
+      return r;
+    });
+  }));
+});
+""" % {"stamp": stamp, "list": json.dumps(precache, ensure_ascii=False)}
+    open(OUT + "/sw.js", "w", encoding="utf-8").write(sw)
     open(OUT + "/.nojekyll", "w").write("")
 
     print("built %d posts, %d urls in sitemap, demo=%s" % (len(posts), len(urls), data["demo"]))
