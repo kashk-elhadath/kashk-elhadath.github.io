@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # مولّد موقع «كشك الحدث» الثابت من بيانات شيت جوجل (عبر واجهة JSON في Apps Script)
-import json, os, shutil, sys, urllib.request, html, datetime
+import json, os, shutil, sys, urllib.request, html, datetime, re
 
 BASE = "https://kashk-elhadath.github.io"
 SRC  = "https://script.google.com/macros/s/AKfycbzDrf9wMDYPW11gefCJ3FyQJrMbx150ICl6wmBQWT-FI9SjbMu7Ehw2wdVDGmteGDo/exec"
@@ -261,7 +261,11 @@ def build():
 
     # ---- صفحة كل خبر
     for i, p in enumerate(posts):
-        paras = "".join('<p>%s</p>' % esc(t.strip()) for t in p["body"].split("\n") if t.strip()) or '<p>%s</p>' % esc(p["excerpt"])
+        def _para(t):
+            s = esc(t.strip())
+            return re.sub(r'\[([^\]]{1,120})\]\((https?://[^)\s]{4,300})\)',
+                          lambda m: '<a href="%s">%s</a>' % (m.group(2), m.group(1)), s)
+        paras = "".join('<p>%s</p>' % _para(t) for t in p["body"].split("\n") if t.strip()) or '<p>%s</p>' % esc(p["excerpt"])
         src = ""
         if p["source"]:
             if p["source"].startswith("http"):
