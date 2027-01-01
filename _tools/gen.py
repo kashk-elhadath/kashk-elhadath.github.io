@@ -12,6 +12,7 @@ CATS_EN = {"مصر":"misr","العالم":"alam","رياضة":"riyada","فن":"f
 def esc(s): return html.escape(str(s or ""), quote=True)
 
 def pwa_js(BASE, data):
+    site = esc(data["site"])
     return """<script>
 (function(){
   if('serviceWorker' in navigator){
@@ -20,34 +21,44 @@ def pwa_js(BASE, data):
   var KEY='kashk-install-bar';
   function dismissed(){try{return localStorage.getItem(KEY)==='1'}catch(e){return false}}
   function mark(){try{localStorage.setItem(KEY,'1')}catch(e){}}
-  if(dismissed())return;
-  var deferred=null;
-  function show(msg,btnText){
-    if(document.getElementById('kashk-install'))return;
-    var d=document.createElement('div');
-    d.id='kashk-install';d.setAttribute('dir','rtl');
-    d.style.cssText='position:fixed;inset-inline:12px;bottom:12px;z-index:9999;background:#0f1115;color:#fff;border:1px solid #c8102e;border-radius:14px;padding:12px 14px;font-family:Cairo,Tahoma,Arial,sans-serif;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.28);display:flex;gap:10px;align-items:center;flex-wrap:wrap';
-    var s=document.createElement('div');s.textContent=msg;s.style.cssText='flex:1;min-width:180px;line-height:1.6';
-    d.appendChild(s);
-    if(btnText){
-      var b=document.createElement('button');b.textContent=btnText;
-      b.style.cssText='border:0;background:#c8102e;color:#fff;border-radius:999px;padding:8px 16px;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer';
-      b.onclick=function(){ if(deferred){deferred.prompt();deferred=null;} mark(); d.remove(); };
-      d.appendChild(b);
-    }
-    var x=document.createElement('button');x.textContent='مش دلوقتي';x.setAttribute('aria-label','إغلاق');
-    x.style.cssText='border:0;background:transparent;color:#9ca3af;font-family:inherit;font-size:13px;cursor:pointer;padding:6px';
-    x.onclick=function(){mark();d.remove();};
-    d.appendChild(x);
-    document.body.appendChild(d);
-  }
-  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;show('ثبّت «%s» على شاشتك الرئيسية وتابع الأخبار من غير ما تفتح المتصفح','تثبيت');});
-  window.addEventListener('appinstalled',function(){mark();var d=document.getElementById('kashk-install');if(d)d.remove();});
-  var ios=/iPad|iPhone|iPod/.test(navigator.userAgent);
   var standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-  if(ios&&!standalone){show('لتثبيت «%s»: اضغط زر المشاركة في سفاري ثم «إضافة إلى الشاشة الرئيسية»',null);}
+  if(dismissed()||standalone)return;
+  var deferred=null;
+  var ios=/iPad|iPhone|iPod/.test(navigator.userAgent);
+  var d=document.createElement('div');
+  d.id='kashk-install';d.setAttribute('dir','rtl');d.setAttribute('role','region');d.setAttribute('aria-label','تثبيت التطبيق');
+  d.style.cssText='position:fixed;inset-inline:12px;bottom:12px;z-index:9999;background:#0f1115;color:#fff;border:1px solid #c8102e;border-radius:14px;padding:12px 14px;font-family:Cairo,Tahoma,Arial,sans-serif;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.3);display:flex;gap:10px;align-items:center;flex-wrap:wrap';
+  var txt=document.createElement('div');
+  txt.style.cssText='flex:1;min-width:170px;line-height:1.6';
+  txt.innerHTML='<strong style="color:#fff">تطبيق %s</strong><br><span style="color:#9ca3af;font-size:12.5px">افتح الموقع من شاشتك الرئيسية في أي وقت</span>';
+  d.appendChild(txt);
+  var b=document.createElement('button');
+  b.type='button';b.textContent='تثبيت';
+  b.style.cssText='border:0;background:#c8102e;color:#fff;border-radius:999px;padding:9px 18px;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer';
+  d.appendChild(b);
+  var x=document.createElement('button');
+  x.type='button';x.textContent='مش دلوقتي';x.setAttribute('aria-label','إغلاق شريط التثبيت');
+  x.style.cssText='border:0;background:transparent;color:#9ca3af;font-family:inherit;font-size:13px;cursor:pointer;padding:6px';
+  d.appendChild(x);
+  function close(){mark();if(d.parentNode)d.parentNode.removeChild(d);}
+  function instructions(){
+    var msg = ios
+      ? 'في سفاري: اضغط زر المشاركة ⤴ ثم «إضافة إلى الشاشة الرئيسية».'
+      : 'من قائمة المتصفح (⋮) اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».';
+    txt.innerHTML='<strong style="color:#fff">إزاي تضيف التطبيق؟</strong><br><span style="color:#d1d5db;font-size:13px">'+msg+'</span>';
+    b.textContent='تمام';b.onclick=close;
+  }
+  b.onclick=function(){
+    if(deferred){var p=deferred;deferred=null;p.prompt();if(p.userChoice&&p.userChoice.then){p.userChoice.then(function(r){if(r&&r.outcome==='accepted'){mark();close();}});}return;}
+    instructions();
+  };
+  x.onclick=close;
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;});
+  window.addEventListener('appinstalled',close);
+  function mount(){if(!document.body.contains(d))document.body.appendChild(d);}
+  if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',mount);}else{mount();}
 })();
-</script>""" % (BASE, esc(data["site"]), esc(data["site"]))
+</script>""" % (BASE, site)
 
 def load():
     if len(sys.argv) > 1 and sys.argv[1] == "--local":
