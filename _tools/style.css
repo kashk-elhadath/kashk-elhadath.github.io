@@ -6,8 +6,8 @@ img{max-width:100%;display:block}
 .wrap{max-width:1060px;margin:0 auto;padding:0 14px}
 .hdr{background:#0f1115;color:#fff;border-bottom:3px solid #c8102e}
 .hdrin{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 14px}
-.brand{font-weight:800;font-size:26px;letter-spacing:-.5px;color:#fff}
-.brand:after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#c8102e;margin-inline-start:6px;vertical-align:middle}
+.brand{font-weight:800;font-size:26px;letter-spacing:-.5px;color:#fff;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.brand .blogo{width:34px;height:34px;border-radius:9px;display:block;flex:0 0 34px}
 .brand-en{display:block;font-size:11px;font-weight:600;color:#9ca3af;letter-spacing:.5px;direction:ltr;text-align:right;margin-top:-4px}
 .tag{font-size:12px;color:#9ca3af;flex:1}
 .sform{display:flex;gap:6px;flex:1;min-width:200px;justify-content:flex-end}
@@ -80,3 +80,5 @@ article.post .lead{font-size:16.5px;color:#374151;margin:10px 0 0}
 .credits th{text-align:right;background:#f4f4f6;padding:10px 8px;border-bottom:2px solid #e6e6ea;white-space:nowrap}
 .credits td{padding:8px;border-bottom:1px solid #eee;vertical-align:middle}
 .credits td img{width:150px;height:84px;object-fit:cover;border-radius:8px;display:block}
+
+.brand .brand-en{flex:0 0 100%}

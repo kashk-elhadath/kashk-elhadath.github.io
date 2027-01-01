@@ -23,7 +23,7 @@ def cat_slug(c):
     while "--" in out: out = out.replace("--", "-")
     return out or "news"
 
-def page(title, desc, canonical, body, data, robots="index,follow", og_type="website", image="", jsonld="", rel=""):
+def page(title, desc, canonical, body, data, robots="index,follow", og_type="website", image="", jsonld="", rel="", image_alt=""):
     cats = data["cats"]
     nav = '<a href="%s/">الرئيسية</a>' % BASE
     for c in cats:
@@ -45,7 +45,20 @@ def page(title, desc, canonical, body, data, robots="index,follow", og_type="web
           "gtag('js', new Date());gtag('config', '%s');</script>\n") % (GA_ID, GA_ID)
     verify = '<meta name="google-site-verification" content="%s" />' % data.get("verify","") if data.get("verify") else ""
     ld = '<script type="application/ld+json">%s</script>' % jsonld if jsonld else ""
-    img = '<meta property="og:image" content="%s" />' % esc(image) if image else ""
+    CARD = BASE + "/assets/img/card-1200x630.png"
+    if not image:
+        image = CARD
+    if not image_alt:
+        image_alt = data["site"] + " — " + data["tagline"]
+    img = ('<meta property="og:image" content="%s" />\n'
+           '<meta property="og:image:alt" content="%s" />\n'
+           '<meta name="twitter:image" content="%s" />\n'
+           '<meta name="twitter:image:alt" content="%s" />\n'
+           '<meta name="twitter:title" content="%s" />\n'
+           '<meta name="twitter:description" content="%s" />') % (
+        esc(image), esc(image_alt), esc(image), esc(image_alt), esc(title), esc(desc))
+    if image == CARD:
+        img += '\n<meta property="og:image:width" content="1200" />\n<meta property="og:image:height" content="630" />'
 
     return f"""<!DOCTYPE html>
 <html lang="ar" dir="rtl">
@@ -56,6 +69,11 @@ def page(title, desc, canonical, body, data, robots="index,follow", og_type="web
 <meta name="description" content="{esc(desc)}" />
 <meta name="robots" content="{robots}" />
 <link rel="canonical" href="{esc(canonical)}" />
+<link rel="icon" type="image/png" sizes="32x32" href="{BASE}/assets/img/icon-32.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="{BASE}/assets/img/icon-192.png" />
+<link rel="icon" type="image/png" sizes="512x512" href="{BASE}/assets/img/icon-512.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="{BASE}/assets/img/apple-touch-icon.png" />
+<link rel="manifest" href="{BASE}/site.webmanifest" />
 <meta property="og:site_name" content="{esc(data['site'])}" />
 <meta property="og:type" content="{og_type}" />
 <meta property="og:title" content="{esc(title)}" />
@@ -73,7 +91,7 @@ def page(title, desc, canonical, body, data, robots="index,follow", og_type="web
 </head>
 <body>
 <header class="hdr"><div class="wrap hdrin">
-<a class="brand" href="{BASE}/">{esc(data['site'])}<span class="brand-en">{esc(data['siteEn'])}</span></a>
+<a class="brand" href="{BASE}/"><img class="blogo" src="{BASE}/assets/img/icon-192.png" alt="شعار {esc(data['site'])}" width="34" height="34" />{esc(data['site'])}<span class="brand-en">{esc(data['siteEn'])}</span></a>
 <div class="tag">{esc(data['tagline'])}</div>
 <form class="sform" action="{BASE}/search.html" method="get">
 <input type="search" name="q" placeholder="دوّر على خبر…" aria-label="بحث" />
@@ -149,6 +167,7 @@ def build():
     site_ld = json.dumps({"@context":"https://schema.org","@type":"WebSite","name":data["site"],
         "alternateName":data["siteEn"],"url":BASE+"/","inLanguage":"ar",
         "publisher":{"@type":"Organization","name":data["site"],"alternateName":data["siteEn"],
+        "logo":{"@type":"ImageObject","url":BASE+"/assets/img/icon-512.png","width":512,"height":512},
         "founder":{"@type":"Person","name":data["owner"]}}}, ensure_ascii=False)
 
     # ---- الرئيسية
@@ -173,7 +192,7 @@ def build():
                      '<a class="alllink" href="%s/cat/%s.html">كل أخبار %s ←</a></div></details>') % (
                 esc(c), len(arr), "".join(card(p) for p in arr[:4]), BASE, cat_slug(c), esc(c))
         home = page(data["site"] + " — " + data["tagline"], data["tagline"] + " — " + data["siteEn"] + " (" + data["site"] + ")",
-                    BASE + "/", body, data, image=hero["img"], jsonld=site_ld, rel="")
+                    BASE + "/", body, data, image_alt="شعار " + data["site"] + " — " + data["tagline"], jsonld=site_ld, rel="")
     else:
         home = page(data["site"], data["tagline"], BASE + "/",
                     '<div class="empty">لسه مفيش أخبار منشورة.</div>', data, jsonld=site_ld)
@@ -205,6 +224,7 @@ def build():
               "description":p["excerpt"],"inLanguage":"ar","mainEntityOfPage":"%s/news/%s.html" % (BASE, p["slug"]),
               "author":{"@type":"Person","name":data["owner"]},
               "publisher":{"@type":"Organization","name":data["site"],"alternateName":data["siteEn"],
+                           "logo":{"@type":"ImageObject","url":BASE+"/assets/img/icon-512.png","width":512,"height":512},
                            "founder":{"@type":"Person","name":data["owner"]}}}
         if p["img"]: ld["image"] = [p["img"]]
         if p["iso"]: ld["datePublished"] = p["iso"]
@@ -225,7 +245,7 @@ def build():
                  p["excerpt"] + " — " + data["siteEn"] + " (" + data["site"] + ")",
                  "%s/news/%s.html" % (BASE, p["slug"]), body, data,
                  robots="noindex,follow" if p["isDemo"] else "index,follow",
-                 og_type="article", image=p["img"], jsonld=json.dumps(ld, ensure_ascii=False), rel="../"))
+                 og_type="article", image=p["img"], image_alt=p["title"], jsonld=json.dumps(ld, ensure_ascii=False), rel="../"))
 
     # ---- صفحات الأقسام
     for c in data["cats"]:
@@ -326,21 +346,35 @@ def build():
 
     # ---- sitemap + robots
     today = datetime.date.today().isoformat()
-    urls = [(BASE + "/", "1.0", "hourly", today), (BASE + "/latest.html", "0.9", "hourly", today),
-            (BASE + "/about.html", "0.3", "monthly", today)]
+    CARD = BASE + "/assets/img/card-1200x630.png"
+    urls = [(BASE + "/", "1.0", "hourly", today, CARD, data["site"] + " — " + data["tagline"]),
+            (BASE + "/latest.html", "0.9", "hourly", today, None, None),
+            (BASE + "/about.html", "0.3", "monthly", today, None, None)]
     for c in data["cats"]:
         if any(p["cat"] == c for p in posts):
-            urls.append(("%s/cat/%s.html" % (BASE, cat_slug(c)), "0.7", "daily", today))
+            urls.append(("%s/cat/%s.html" % (BASE, cat_slug(c)), "0.7", "daily", today, None, None))
     for p in posts:
         if p["isDemo"]: continue
-        urls.append(("%s/news/%s.html" % (BASE, p["slug"]), "0.8", "daily", p["iso"] or today))
-    sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-    for u, pri, freq, last in urls:
-        sm += "  <url><loc>%s</loc><lastmod>%s</lastmod><changefreq>%s</changefreq><priority>%s</priority></url>\n" % (esc(u), last, freq, pri)
+        urls.append(("%s/news/%s.html" % (BASE, p["slug"]), "0.8", "daily", p["iso"] or today, p["img"], p["title"]))
+    sm = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
+          'xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n')
+    for u, pri, freq, last, img, imgt in urls:
+        sm += "  <url><loc>%s</loc><lastmod>%s</lastmod><changefreq>%s</changefreq><priority>%s</priority>" % (esc(u), last, freq, pri)
+        if img:
+            sm += "<image:image><image:loc>%s</image:loc><image:title>%s</image:title></image:image>" % (esc(img), esc(imgt))
+        sm += "</url>\n"
     sm += "</urlset>\n"
     open(OUT + "/sitemap.xml", "w", encoding="utf-8").write(sm)
     open(OUT + "/robots.txt", "w", encoding="utf-8").write(
         "User-agent: *\nAllow: /\n\nSitemap: %s/sitemap.xml\n" % BASE)
+    open(OUT + "/site.webmanifest", "w", encoding="utf-8").write(json.dumps({
+        "name": data["site"], "short_name": data["site"], "lang": "ar", "dir": "rtl",
+        "start_url": "/", "scope": "/", "display": "standalone",
+        "background_color": "#0f1115", "theme_color": "#c8102e",
+        "description": data["tagline"],
+        "icons": [{"src": "/assets/img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+                  {"src": "/assets/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}]},
+        ensure_ascii=False))
     open(OUT + "/.nojekyll", "w").write("")
 
     print("built %d posts, %d urls in sitemap, demo=%s" % (len(posts), len(urls), data["demo"]))
