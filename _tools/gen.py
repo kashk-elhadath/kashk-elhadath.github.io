@@ -159,8 +159,7 @@ def page(title, desc, canonical, body, data, robots="index,follow", og_type="web
 <div class="fbrand">{esc(data['site'])} <span class="fbrand-en">{esc(data['siteEn'])}</span></div>
 <p>{esc(data['tagline'])}</p>
 <p class="small"><a href="{BASE}/about.html">عن الموقع</a> · <a href="{BASE}/latest.html">آخر الأخبار</a> · <a href="{BASE}/sitemap.xml">خريطة الموقع</a> · <a href="{BASE}/credits.html">مصادر الصور</a></p>
-<p class="small owner">الموقع مملوك ومُدار بواسطة <strong>{esc(data['owner'])}</strong></p>
-<p class="small muted">© {datetime.date.today().year} {esc(data['site'])} — {esc(data['owner'])}</p>
+<p class="small muted">© {datetime.date.today().year} {esc(data['site'])}</p>
 </div></footer>
 {pwa}
 </body></html>"""
@@ -310,7 +309,7 @@ def build():
         if p["iso"]: ld["datePublished"] = p["iso"]
         body = ('<div class="crumb"><a href="%s/">الرئيسية</a> / <a href="%s/cat/%s.html">%s</a></div>'
                 '<article class="post">%s%s<h1>%s</h1><div class="meta">%s</div>'
-                '%s'
+                '<p class="byline">بقلم وإشراف: <strong>سعد أسامة</strong></p>%s'
                 '<div class="body">%s</div>%s</article>%s') % (
             BASE, BASE, cat_slug(p["cat"]), esc(p["cat"]),
             ('<span class="chip">%s</span>' % esc(p["cat"])) if p["cat"] else "",
