@@ -603,5 +603,23 @@
   "author": "صدى البلد",
   "lic": "مصدر الخبر",
   "page": "https://www.elbalad.news/7240713"
+ },
+ "bangladesh": {
+  "file": "bangladesh.jpg",
+  "author": "EPA / الجزيرة نت",
+  "lic": "مصدر الخبر",
+  "page": "https://www.aljazeera.net/news/2027/1/2"
+ },
+ "darfur": {
+  "file": "darfur.png",
+  "author": "الجزيرة نت",
+  "lic": "مصدر الخبر",
+  "page": "https://www.aljazeera.net/news/2027/1/2"
+ },
+ "iraq-toll": {
+  "file": "iraq-toll.jpg",
+  "author": "السومرية نيوز",
+  "lic": "مصدر الخبر",
+  "page": "https://www.alsumaria.tv/news/security/585341/"
  }
 }
