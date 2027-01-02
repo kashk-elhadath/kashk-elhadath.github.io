@@ -346,7 +346,7 @@ def build():
              BASE + "/about.html", body, data, rel=""))
 
     # ---- صفحة النشر
-    api_url = "https://script.google.com/macros/s/AKfycbwwe2nP0ELjuZNiiaKLOTNO9DupDpfRoOyJi-5IaZHmtGMgRlnpFx73Ticrwml_Q9Y/exec"
+    api_url = "https://script.google.com/macros/s/AKfycbzfSqJyZNVRbSP1ixHA20IqRjmHyMG-ztq3Gm5E6bCsql3aKFmvgAC9K66BEuhqjsi7/exec"
     cat_opts = "".join('<option value="%s">%s</option>' % (esc(c), esc(c)) for c in data["cats"])
     pub_body = """<div class="crumb"><a href="__BASE__/">الرئيسية</a> / نشر خبر</div>
 <h2 class="sec">نشر خبر جديد</h2>
