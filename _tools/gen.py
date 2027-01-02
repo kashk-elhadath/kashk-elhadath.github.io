@@ -317,7 +317,7 @@ def build():
             ' <span class="chip gray">تجريبي</span>' if p["isDemo"] else "",
             esc(p["title"]),
             ('<span>%s</span>' % esc(p["dateText"])) if p["dateText"] else "",
-            esc(data["owner"]),
+            esc(data["site"]),
             ('<img class="postimg" src="%s" alt="%s" />' % (esc(p["img"]), esc(p["title"]))) if p["img"] else "",
             paras, src, relhtml)
         open(OUT + "/news/%s.html" % p["slug"], "w", encoding="utf-8").write(
