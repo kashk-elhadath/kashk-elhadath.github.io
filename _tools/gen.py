@@ -403,15 +403,34 @@ def build():
         except Exception:
             R = {}
         cur = set(p["slug"] for p in posts)
+        byslug = {p["slug"]: p for p in posts}
         for old, new in R.items():
             if old in cur or new not in cur:
                 continue
+            np_ = byslug.get(new, {})
+            nimg = np_.get("img") or ""
+            if nimg.lower().endswith(".svg") or (nimg.startswith(BASE + "/") and not _local_img(nimg)):
+                nimg = ""
+            if not nimg:
+                nimg = BASE + "/assets/img/card-1200x630.png"
+            ntitle = np_.get("title") or data["site"]
+            ndesc = np_.get("excerpt") or data["tagline"]
             html_ = ('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
-                     '<title>تحويل — كشك الحدث</title>'
+                     '<title>%s — كشك الحدث</title>'
+                     '<meta property="og:type" content="article">'
+                     '<meta property="og:site_name" content="كشك الحدث">'
+                     '<meta property="og:locale" content="ar_AR">'
+                     '<meta property="og:title" content="%s">'
+                     '<meta property="og:description" content="%s">'
+                     '<meta property="og:url" content="%s/news/%s.html">'
+                     '<meta property="og:image" content="%s">'
+                     '<meta name="twitter:card" content="summary_large_image">'
+                     '<meta name="twitter:image" content="%s">'
                      '<link rel="canonical" href="%s/news/%s.html">'
                      '<meta http-equiv="refresh" content="0;url=%s/news/%s.html">'
                      '<script>location.replace("%s/news/%s.html");</script></head>'
                      '<body><p>الخبر اتنقل إلى <a href="%s/news/%s.html">هنا</a>.</p></body></html>') % (
+                     esc(ntitle), esc(ntitle), esc(ndesc), BASE, new, esc(nimg), esc(nimg),
                      BASE, new, BASE, new, BASE, new, BASE, new)
             open(OUT + "/news/%s.html" % old, "w", encoding="utf-8").write(html_)
 
