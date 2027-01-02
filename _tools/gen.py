@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # مولّد موقع «كشك الحدث» الثابت من بيانات شيت جوجل (عبر واجهة JSON في Apps Script)
-import json, os, shutil, sys, urllib.request, html, datetime, re
+import json, os, shutil, sys, urllib.request, urllib.parse, html, datetime, re
 
 BASE = "https://kashk-elhadath.github.io"
 SRC  = "https://script.google.com/macros/s/AKfycbzDrf9wMDYPW11gefCJ3FyQJrMbx150ICl6wmBQWT-FI9SjbMu7Ehw2wdVDGmteGDo/exec"
@@ -10,6 +10,63 @@ OUT  = os.path.dirname(TOOLS)
 CATS_EN = {"مصر":"misr","العالم":"alam","رياضة":"riyada","فن":"fan","اقتصاد":"ektesad","منوعات":"manawaat"}
 
 def esc(s): return html.escape(str(s or ""), quote=True)
+
+def _dims(fp):
+    """أبعاد الصورة من الهيدر (JPEG/PNG/GIF/WEBP) من غير أي مكتبة خارجية."""
+    try:
+        with open(fp, "rb") as f:
+            head = f.read(2)
+            if head == b"\xff\xd8":
+                f.seek(2)
+                while True:
+                    m = f.read(1)
+                    while m and m != b"\xff":
+                        m = f.read(1)
+                    while m == b"\xff":
+                        m = f.read(1)
+                    if not m:
+                        return None
+                    mk = m[0]
+                    if mk in (0xd8, 0xd9) or 0xd0 <= mk <= 0xd7 or mk == 0x01:
+                        continue
+                    ln = int.from_bytes(f.read(2), "big")
+                    if mk in (0xc0,0xc1,0xc2,0xc3,0xc5,0xc6,0xc7,0xc9,0xca,0xcb,0xcd,0xce,0xcf):
+                        d = f.read(5)
+                        return (int.from_bytes(d[3:5], "big"), int.from_bytes(d[1:3], "big"))
+                    if ln < 2:
+                        return None
+                    f.seek(ln - 2, 1)
+            f.seek(0)
+            h = f.read(32)
+            if h[:8] == b"\x89PNG\r\n\x1a\n":
+                return (int.from_bytes(h[16:20], "big"), int.from_bytes(h[20:24], "big"))
+            if h[:6] in (b"GIF87a", b"GIF89a"):
+                return (int.from_bytes(h[6:8], "little"), int.from_bytes(h[8:10], "little"))
+            if h[:4] == b"RIFF" and h[8:12] == b"WEBP":
+                if h[12:16] == b"VP8X":
+                    return (1 + int.from_bytes(h[24:27], "little"), 1 + int.from_bytes(h[27:30], "little"))
+                if h[12:16] == b"VP8 ":
+                    return (int.from_bytes(h[26:28], "little") & 0x3fff, int.from_bytes(h[28:30], "little") & 0x3fff)
+                if h[12:16] == b"VP8L":
+                    b = int.from_bytes(h[21:25], "little")
+                    return ((b & 0x3fff) + 1, ((b >> 14) & 0x3fff) + 1)
+    except Exception:
+        return None
+    return None
+
+
+def _local_img(url):
+    """مسار الملف المحلي لصورة على الموقع نفسه، أو None لو الصورة خارجية."""
+    if not url.startswith(BASE + "/"):
+        return None
+    rel = url[len(BASE) + 1:]
+    rel = urllib.parse.unquote(rel)
+    for root in (TOOLS, OUT):
+        fp = os.path.join(root, rel)
+        if os.path.isfile(fp):
+            return fp
+    return None
+
 
 def pwa_js(BASE, data):
     site = esc(data["site"])
@@ -100,15 +157,27 @@ def page(title, desc, canonical, body, data, robots="index,follow", og_type="web
         image = CARD
     if not image_alt:
         image_alt = data["site"] + " — " + data["tagline"]
+    # صورة المشاركة: لازم تكون موجودة فعلًا على الموقع، وإلا نرجع لكارت الموقع
+    iw = ih = 0
+    if image.startswith(BASE + "/"):
+        fp = _local_img(image)
+        dims = _dims(fp) if fp else None
+        if dims:
+            iw, ih = dims
+        else:
+            image = CARD
+    if image == CARD:
+        iw, ih = 1200, 630
     img = ('<meta property="og:image" content="%s" />\n'
+           '<meta property="og:image:secure_url" content="%s" />\n'
            '<meta property="og:image:alt" content="%s" />\n'
            '<meta name="twitter:image" content="%s" />\n'
            '<meta name="twitter:image:alt" content="%s" />\n'
            '<meta name="twitter:title" content="%s" />\n'
            '<meta name="twitter:description" content="%s" />') % (
-        esc(image), esc(image_alt), esc(image), esc(image_alt), esc(title), esc(desc))
-    if image == CARD:
-        img += '\n<meta property="og:image:width" content="1200" />\n<meta property="og:image:height" content="630" />'
+        esc(image), esc(image), esc(image_alt), esc(image), esc(image_alt), esc(title), esc(desc))
+    if iw and ih:
+        img += '\n<meta property="og:image:width" content="%d" />\n<meta property="og:image:height" content="%d" />' % (iw, ih)
     pwa = pwa_js(BASE, data)
 
     return f"""<!DOCTYPE html>
@@ -130,6 +199,7 @@ def page(title, desc, canonical, body, data, robots="index,follow", og_type="web
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="{esc(data['site'])}" />
 <meta property="og:site_name" content="{esc(data['site'])}" />
+<meta property="og:locale" content="ar_AR" />
 <meta property="og:type" content="{og_type}" />
 <meta property="og:title" content="{esc(title)}" />
 <meta property="og:description" content="{esc(desc)}" />
