@@ -567,5 +567,23 @@
   "author": "Mehrad Watson",
   "lic": "CC BY-SA 3.0",
   "page": "https://commons.wikimedia.org/wiki/File%3ATowers_in_Tehran_City_at_night.jpg"
+ },
+ "jordan-missiles": {
+  "file": "jordan-missiles.jpg",
+  "author": "EPA / BBC Arabic",
+  "lic": "مصدر الخبر",
+  "page": "https://www.bbc.com/arabic/articles/c23x1ggg2m8o"
+ },
+ "quds-aqsa": {
+  "file": "quds-aqsa.jpg",
+  "author": "الجزيرة نت",
+  "lic": "مصدر الخبر",
+  "page": "https://www.aljazeera.net/news/2027/1/2"
+ },
+ "oil-crypto": {
+  "file": "oil-crypto.jpg",
+  "author": "Getty / الجزيرة نت",
+  "lic": "مصدر الخبر",
+  "page": "https://www.aljazeera.net/ebusiness/2027/1/2"
  }
 }
