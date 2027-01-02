@@ -325,6 +325,26 @@ def build():
                  robots="noindex,follow" if p["isDemo"] else "index,follow",
                  og_type="article", image=(p["img"] if not p["img"].lower().endswith(".svg") else ""), image_alt=p["title"], jsonld=json.dumps(ld, ensure_ascii=False), rel="../"))
 
+    # ---- تحويلات الروابط القديمة (بعد تعديل عنوان خبر جوهريًا)
+    rmap = os.path.join(os.path.dirname(os.path.abspath(__file__)), "redirects.json")
+    if os.path.exists(rmap):
+        try:
+            R = json.load(open(rmap, encoding="utf-8"))
+        except Exception:
+            R = {}
+        cur = set(p["slug"] for p in posts)
+        for old, new in R.items():
+            if old in cur or new not in cur:
+                continue
+            html_ = ('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
+                     '<title>تحويل — كشك الحدث</title>'
+                     '<link rel="canonical" href="%s/news/%s.html">'
+                     '<meta http-equiv="refresh" content="0;url=%s/news/%s.html">'
+                     '<script>location.replace("%s/news/%s.html");</script></head>'
+                     '<body><p>الخبر اتنقل إلى <a href="%s/news/%s.html">هنا</a>.</p></body></html>') % (
+                     BASE, new, BASE, new, BASE, new, BASE, new)
+            open(OUT + "/news/%s.html" % old, "w", encoding="utf-8").write(html_)
+
     # ---- صفحات الأقسام
     for c in data["cats"]:
         arr = [p for p in posts if p["cat"] == c]
