@@ -585,5 +585,17 @@
   "author": "Getty / الجزيرة نت",
   "lic": "مصدر الخبر",
   "page": "https://www.aljazeera.net/ebusiness/2027/1/2"
+ },
+ "mfa-statement": {
+  "file": "mfa-statement.jpg",
+  "author": "المصري اليوم",
+  "lic": "مصدر الخبر",
+  "page": "https://www.almasryalyoum.com/news/details/4210176"
+ },
+ "super-cup": {
+  "file": "super-cup.webp",
+  "author": "يلا كورة",
+  "lic": "مصدر الخبر",
+  "page": "https://www.yallakora.com/egyptian-super-cup/3067/news/580654/"
  }
 }
