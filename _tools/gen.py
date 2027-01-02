@@ -310,14 +310,13 @@ def build():
         if p["iso"]: ld["datePublished"] = p["iso"]
         body = ('<div class="crumb"><a href="%s/">الرئيسية</a> / <a href="%s/cat/%s.html">%s</a></div>'
                 '<article class="post">%s%s<h1>%s</h1><div class="meta">%s</div>'
-                '<p class="byline">بقلم وإشراف: <strong>%s</strong></p>%s'
+                '%s'
                 '<div class="body">%s</div>%s</article>%s') % (
             BASE, BASE, cat_slug(p["cat"]), esc(p["cat"]),
             ('<span class="chip">%s</span>' % esc(p["cat"])) if p["cat"] else "",
             ' <span class="chip gray">تجريبي</span>' if p["isDemo"] else "",
             esc(p["title"]),
             ('<span>%s</span>' % esc(p["dateText"])) if p["dateText"] else "",
-            esc(data["site"]),
             ('<img class="postimg" src="%s" alt="%s" />' % (esc(p["img"]), esc(p["title"]))) if p["img"] else "",
             paras, src, relhtml)
         open(OUT + "/news/%s.html" % p["slug"], "w", encoding="utf-8").write(
