@@ -627,5 +627,17 @@
   "author": "وكالة الأنباء السعودية (واس)",
   "lic": "مصدر الخبر",
   "page": "https://spa.gov.sa/N2770305"
+ },
+ "lufthansa": {
+  "file": "lufthansa.jpg",
+  "author": "صدى البلد (أرشيفية)",
+  "lic": "مصدر الخبر",
+  "page": "https://www.elbalad.news/7240704"
+ },
+ "airspace": {
+  "file": "airspace.jpg",
+  "author": "صدى البلد",
+  "lic": "مصدر الخبر",
+  "page": "https://www.elbalad.news/7240666"
  }
 }
