@@ -347,6 +347,89 @@ def build():
         page("عن الموقع — " + data["site"] + " | " + data["siteEn"], "عن موقع " + data["site"] + " — " + data["siteEn"],
              BASE + "/about.html", body, data, rel=""))
 
+    # ---- صفحة النشر
+    api_url = "https://script.google.com/macros/s/AKfycbwwe2nP0ELjuZNiiaKLOTNO9DupDpfRoOyJi-5IaZHmtGMgRlnpFx73Ticrwml_Q9Y/exec"
+    cat_opts = "".join('<option value="%s">%s</option>' % (esc(c), esc(c)) for c in data["cats"])
+    pub_body = """<div class="crumb"><a href="__BASE__/">الرئيسية</a> / نشر خبر</div>
+<h2 class="sec">نشر خبر جديد</h2>
+<div class="body">
+<form id="pf" class="pform" autocomplete="off">
+  <label>كلمة السر<input type="password" id="pw" required placeholder="كلمة سر النشر" /></label>
+  <label>عنوان الخبر<input type="text" id="tt" required maxlength="140" placeholder="عنوان الخبر زي ما هيظهر" /></label>
+  <label>القسم<select id="sc">__CATS__</select></label>
+  <label>نص الخبر<textarea id="tx" rows="7" required placeholder="اكتب الخبر هنا…"></textarea></label>
+  <label>صورة الخبر<input type="file" id="ph" accept="image/*" /></label>
+  <label class="chk"><input type="checkbox" id="rm" /> افتكر كلمة السر على الجهاز ده</label>
+  <button type="submit" id="go">انشر</button>
+  <div id="msg" class="pmsg" role="status"></div>
+</form>
+</div>
+<script>
+(function(){
+  var API="__API__";
+  var $=function(i){return document.getElementById(i)};
+  var pw=$('pw'),tt=$('tt'),sc=$('sc'),tx=$('tx'),ph=$('ph'),rm=$('rm'),go=$('go'),msg=$('msg');
+  try{var s=localStorage.getItem('kashk-pub-pw'); if(s){pw.value=s; rm.checked=true;}}catch(e){}
+  function say(t,cls){msg.textContent=t; msg.className='pmsg '+(cls||'');}
+  function shrink(file){
+    return new Promise(function(res,rej){
+      var img=new Image(), url=URL.createObjectURL(file);
+      img.onload=function(){
+        var m=1400, w=img.width, h=img.height;
+        if(w>m||h>m){var k=Math.min(m/w,m/h); w=Math.round(w*k); h=Math.round(h*k);}
+        var c=document.createElement('canvas'); c.width=w; c.height=h;
+        c.getContext('2d').drawImage(img,0,0,w,h);
+        URL.revokeObjectURL(url);
+        var d=c.toDataURL('image/jpeg',0.82);
+        res(d.split(',')[1]||'');
+      };
+      img.onerror=function(){URL.revokeObjectURL(url); rej(new Error('image'));};
+      img.src=url;
+    });
+  }
+  document.getElementById('pf').addEventListener('submit',function(ev){
+    ev.preventDefault();
+    if(!pw.value){say('اكتب كلمة السر الأول','bad');return;}
+    if(!tt.value.trim()||!tx.value.trim()){say('العنوان والنص مطلوبين','bad');return;}
+    go.disabled=true; say('جاري النشر…','');
+    var job = ph.files && ph.files[0] ? shrink(ph.files[0]).catch(function(){return '';}) : Promise.resolve('');
+    job.then(function(b64){
+      var payload={action:'append',key:pw.value,title:tt.value.trim(),section:sc.value,text:tx.value.trim(),source:'صفحة النشر',status:'منشور'};
+      if(b64){payload.imageBase64=b64; payload.imageName='kashk-'+Date.now()+'.jpg';}
+      return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
+    }).then(function(r){return r.json();}).then(function(d){
+      go.disabled=false;
+      if(!d||!d.ok){say(d&&d.error==='unauthorized'?'كلمة السر غلط':'حصلت مشكلة، جرّب تاني','bad');return;}
+      if(d.skipped){say('الخبر ده موجود بالفعل على الموقع','bad');return;}
+      try{if(rm.checked)localStorage.setItem('kashk-pub-pw',pw.value);else localStorage.removeItem('kashk-pub-pw');}catch(e){}
+      tt.value='';tx.value='';ph.value='';
+      if(d.link){
+        msg.className='pmsg ok';
+        msg.innerHTML='تم النشر ✅<br><a href="'+d.link+'">افتح الخبر على الموقع</a><br><span class="small">لو الرابط لسه مش شغال، جرّبه بعد دقيقتين — الموقع بيتبني كل ربع ساعة.</span>';
+      }else{
+        msg.className='pmsg ok';
+        msg.innerHTML='تم الاستلام ✅<br><a href="__BASE__/">الموقع</a> — الخبر هيظهر خلال ربع ساعة بعد بناء الموقع.';
+      }
+    }).catch(function(){go.disabled=false; say('مشكلة في الاتصال، جرّب تاني','bad');});
+  });
+})();
+</script>"""
+    pub_body = pub_body.replace("__BASE__", BASE).replace("__API__", api_url).replace("__CATS__", cat_opts)
+    css_extra = ('<style>.pform{display:flex;flex-direction:column;gap:14px;max-width:640px}'
+                 '.pform label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px}'
+                 '.pform input,.pform select,.pform textarea{font-family:inherit;font-size:16px;padding:11px 12px;'
+                 'border:1px solid #d8dbe0;border-radius:10px;background:#fff;color:#111}'
+                 '.pform .chk{flex-direction:row;align-items:center;gap:8px;font-weight:400}'
+                 '.pform .chk input{width:18px;height:18px}'
+                 '.pform button{background:#c8102e;color:#fff;border:0;border-radius:999px;padding:13px 20px;'
+                 'font-family:inherit;font-weight:700;font-size:16px;cursor:pointer}'
+                 '.pform button:disabled{opacity:.6}'
+                 '.pmsg{margin-top:6px;font-size:15px;line-height:1.8}'
+                 '.pmsg.ok{color:#0a7c3f}.pmsg.bad{color:#c8102e}</style>')
+    open(OUT + "/publish.html", "w", encoding="utf-8").write(
+        page("نشر خبر — " + data["site"], "صفحة نشر الأخبار في " + data["site"],
+             BASE + "/publish.html", pub_body + css_extra, data, rel="", robots="noindex,nofollow"))
+
     # ---- مصادر الصور
     labels = {
         "oil.jpg": "صورة نفط", "monorail.jpg": "قطار أحادي الخط (مونوريل)",
